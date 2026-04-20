@@ -14,6 +14,20 @@ function getClient() {
   return { genAI, model };
 }
 
+// Exponential backoff helper
+async function retryWithBackoff<T>(fn: () => Promise<T>, retries = 3, delay = 2000): Promise<T> {
+  try {
+    return await fn();
+  } catch (error: any) {
+    if (retries > 0 && (error.status === 429 || error.status >= 500)) {
+      console.warn(`Gemini API error ${error.status}. Retrying in ${delay / 1000}s...`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return retryWithBackoff(fn, retries - 1, delay * 2);
+    }
+    throw error;
+  }
+}
+
 // Rate limiter state
 let requestTimestamps: number[] = [];
 
@@ -50,13 +64,13 @@ export async function embedChunks(chunks: Chunk[]): Promise<EmbeddedChunk[]> {
     await rateLimit();
 
     try {
-      const response = await model.batchEmbedContents({
+      const response = await retryWithBackoff(() => model.batchEmbedContents({
         requests: batch.map(chunk => ({
           content: { role: "user", parts: [{ text: chunk.rawText }] },
           taskType: "RETRIEVAL_DOCUMENT" as any,
           title: chunk.fqn,
         })),
-      });
+      }));
 
       if (response.embeddings) {
         response.embeddings.forEach((emb, index) => {
@@ -67,7 +81,7 @@ export async function embedChunks(chunks: Chunk[]): Promise<EmbeddedChunk[]> {
         });
       }
     } catch (error) {
-      console.error("Embedding batch failed:", error);
+      console.error("Embedding batch failed comprehensively:", error);
     }
   }
 
@@ -83,10 +97,10 @@ export async function embedQuery(query: string): Promise<number[]> {
   const { model } = getClient();
   await rateLimit();
 
-  const response = await model.embedContent({
+  const response = await retryWithBackoff(() => model.embedContent({
     content: { role: "user", parts: [{ text: query }] },
     taskType: "RETRIEVAL_QUERY" as any,
-  });
+  }));
 
   return normalize(response.embedding.values);
 }

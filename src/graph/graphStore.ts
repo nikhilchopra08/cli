@@ -19,19 +19,22 @@ export class GraphStore {
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS chunks (
         id TEXT PRIMARY KEY,
-        fqn TEXT NOT NULL,
-        short_name TEXT NOT NULL,
-        chunk_type TEXT NOT NULL,
-        chunk_level TEXT NOT NULL,
+        fqn TEXT,
+        short_name TEXT,
+        chunk_type TEXT,
+        chunk_level TEXT,
         parent_id TEXT,
-        file_path TEXT NOT NULL,
-        start_line INTEGER NOT NULL,
-        end_line INTEGER NOT NULL,
-        raw_text TEXT NOT NULL,
+        file_path TEXT,
+        start_line INTEGER,
+        end_line INTEGER,
+        raw_text TEXT,
         docstring TEXT,
-        exported INTEGER NOT NULL,
-        language TEXT NOT NULL
+        exported INTEGER,
+        language TEXT
       );
+      CREATE INDEX IF NOT EXISTS idx_chunks_file_path ON chunks(file_path);
+      CREATE INDEX IF NOT EXISTS idx_chunks_fqn ON chunks(fqn);
+      CREATE INDEX IF NOT EXISTS idx_chunks_parent_id ON chunks(parent_id);
 
       CREATE TABLE IF NOT EXISTS edges (
         from_chunk_id TEXT NOT NULL,
