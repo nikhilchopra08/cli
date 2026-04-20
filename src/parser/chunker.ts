@@ -1,0 +1,132 @@
+import Parser from "tree-sitter";
+import TS from "tree-sitter-typescript";
+import Python from "tree-sitter-python";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { Chunk, ChunkType, ChunkLevel, SourceFile, UnresolvedRef } from "../types.js";
+import { TypeScriptDefinition } from "./languages/typescript.js";
+import { PythonDefinition } from "./languages/python.js";
+import { getFileFQNPrefix } from "./symbolExtractor.js";
+
+const parsers: Record<string, Parser> = {};
+
+function getParser(language: string): Parser | null {
+  if (parsers[language]) return parsers[language];
+
+  const parser = new Parser();
+  try {
+    switch (language) {
+      case "typescript":
+        parser.setLanguage(TS.typescript as any);
+        break;
+      case "tsx":
+        parser.setLanguage(TS.tsx as any);
+        break;
+      case "python":
+        parser.setLanguage(Python as any);
+        break;
+      default:
+        return null;
+    }
+    parsers[language] = parser;
+    return parser;
+  } catch (error) {
+    console.error(`Failed to load grammar for ${language}:`, error);
+    return null;
+  }
+}
+
+function generateId(filePath: string, fqn: string): string {
+  return createHash("md5").update(`${filePath}:${fqn}`).digest("hex");
+}
+
+export async function chunkFile(file: SourceFile): Promise<{ chunks: Chunk[]; refs: UnresolvedRef[] }> {
+  const parser = getParser(file.language);
+  if (!parser) return { chunks: [], refs: [] };
+
+  const content = await readFile(file.absolutePath, "utf-8");
+  const tree = parser.parse(content);
+  const root = tree.rootNode;
+
+  const chunks: Chunk[] = [];
+  const refs: UnresolvedRef[] = [];
+
+  const langDef = file.language === "python" ? PythonDefinition : TypeScriptDefinition;
+  const fileFQNPrefix = getFileFQNPrefix(file.relativePath);
+
+  function processNode(node: Parser.SyntaxNode, parentId: string | null, parentFQN: string) {
+    const type = node.type;
+    let currentChunk: Chunk | null = null;
+
+    const isContainer = langDef.containerTypes.includes(type);
+    const isMember = langDef.memberTypes.includes(type) && parentId !== null;
+    const isTopLevel = langDef.topLevelTypes.includes(type) && parentId === null;
+
+    if (isContainer || isMember || isTopLevel) {
+      const fqn = langDef.getFQN(node, parentFQN);
+      const id = generateId(file.relativePath, fqn);
+      const shortName = node.childForFieldName("name")?.text || "anonymous";
+      const docstring = langDef.getDocstring(node);
+      
+      let chunkType: ChunkType = "function";
+      if (isContainer) chunkType = "class_container";
+      else if (isMember) chunkType = "method";
+      else if (type.includes("interface")) chunkType = "interface";
+      else if (type.includes("type")) chunkType = "type_definition";
+      else if (type.includes("import")) chunkType = "import_block";
+
+      const chunkLevel: ChunkLevel = isMember ? "member" : (isContainer ? "container" : "top_level");
+
+      let rawText = node.text;
+      if (isContainer) {
+        // Create summary for container
+        const extendsClause = node.namedChildren.find(c => c.type === "extends_clause")?.text || "";
+        const implementsClause = node.namedChildren.find(c => c.type === "implements_clause")?.text || "";
+        const inheritance = [extendsClause, implementsClause].filter(Boolean).join(" ");
+        
+        const methodsSummary: string[] = [];
+        for (const child of node.namedChildren) {
+          if (langDef.memberTypes.includes(child.type)) {
+            const methodName = child.childForFieldName("name")?.text || "anonymous";
+            const methodDoc = langDef.getDocstring(child);
+            methodsSummary.push(`- ${methodName}${methodDoc ? `: ${methodDoc}` : ""}`);
+          }
+        }
+        rawText = `Class: ${shortName}\nInheritance: ${inheritance}\nDocstring: ${docstring || "N/A"}\nMethods:\n${methodsSummary.join("\n")}`;
+      }
+
+      currentChunk = {
+        id,
+        fqn,
+        shortName,
+        chunkType,
+        chunkLevel,
+        parentId,
+        filePath: file.relativePath,
+        startLine: node.startPosition.row + 1,
+        endLine: node.endPosition.row + 1,
+        rawText,
+        docstring,
+        exported: true, // Simplified
+        language: file.language,
+      };
+
+      chunks.push(currentChunk);
+
+      // Extract raw references for resolving later
+      const nodeRefs = langDef.getReferences(node);
+      nodeRefs.forEach(ref => {
+        refs.push({ fromChunkId: id, rawReference: ref });
+      });
+    }
+
+    // Recursively process children
+    for (const child of node.namedChildren) {
+      processNode(child, currentChunk ? currentChunk.id : parentId, currentChunk ? currentChunk.fqn : parentFQN);
+    }
+  }
+
+  processNode(root, null, fileFQNPrefix);
+
+  return { chunks, refs };
+}

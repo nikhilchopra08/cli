@@ -1,0 +1,9 @@
+
+1st step to create embeddings : 
+context-engine index . --with-embeddings --api-key AIzaSyCWmjsPpCVZ07jp00Ds4oGQHHDttL6V8vI
+
+2nd step to retrieve relevant code by vector search nlp :
+context-engine query "how is auth handled in this codebase?"
+
+3rd step create codebase.md :
+context-engine generate .
