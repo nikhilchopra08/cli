@@ -6,6 +6,7 @@ import { registerIndexCommand } from "./commands/index.js";
 import { registerGenerateCommand } from "./commands/generate.js";
 import { registerQueryCommand } from "./commands/query.js";
 import { registerWatchCommand } from "./commands/watch.js";
+import { registerVizCommand } from "./commands/viz.js";
 
 const pkg = JSON.parse(await fs.readFile(new URL("../../package.json", import.meta.url), "utf-8"));
 
@@ -23,5 +24,6 @@ registerIndexCommand(program);
 registerGenerateCommand(program);
 registerQueryCommand(program);
 registerWatchCommand(program);
+registerVizCommand(program);
 
 program.parse(process.argv);

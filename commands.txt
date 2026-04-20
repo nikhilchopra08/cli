@@ -7,3 +7,6 @@ context-engine query "how is auth handled in this codebase?"
 
 3rd step create codebase.md :
 context-engine generate .
+
+4th step create a graph for understanding :
+context-engine viz . --html
