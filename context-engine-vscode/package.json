@@ -1,0 +1,103 @@
+{
+  "name": "context-engine-vscode",
+  "displayName": "AI Context Generator",
+  "description": "Explains and retrieves code context using AI Context Generator",
+  "version": "0.0.1",
+  "publisher": "nikhil",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:.context-engine.json"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "context-engine.index",
+        "title": "Context Engine: Index Project"
+      },
+      {
+        "command": "context-engine.indexWithEmbeddings",
+        "title": "Context Engine: Index Project with Embeddings"
+      },
+      {
+        "command": "context-engine.query",
+        "title": "Context Engine: Query Context"
+      },
+      {
+        "command": "context-engine.generate",
+        "title": "Context Engine: Generate CODEBASE.md"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+shift+q",
+        "mac": "cmd+shift+q",
+        "command": "context-engine.query"
+      },
+      {
+        "key": "ctrl+shift+g",
+        "mac": "cmd+shift+g",
+        "command": "context-engine.generate"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "context-engine.query",
+          "group": "context-engine@1",
+          "when": "editorHasSelection"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "context-engine.index",
+          "group": "context-engine@1",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "context-engine.generate",
+          "group": "context-engine@2",
+          "when": "explorerResourceIsFolder"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AI Context Generator",
+      "properties": {
+        "context-engine.cliPath": {
+          "type": "string",
+          "default": "context-engine",
+          "description": "Path to the context-engine CLI executable"
+        },
+        "context-engine.autoIndex": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically index the project on startup if .context-engine.json exists"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "build": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --platform=node --target=node18",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/node": "18.x",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.1",
+    "@typescript-eslint/parser": "^6.19.1",
+    "esbuild": "^0.20.2",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.3"
+  }
+}
