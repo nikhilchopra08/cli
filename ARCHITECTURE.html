@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Codebase Architecture - cli</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { color: #2d3436; text-align: center; margin-bottom: 40px; }
+        .mermaid { display: flex; justify-content: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Project Architecture</h1>
+        <pre class="mermaid">
+graph LR
+    classDef default fill:#f9f9f9,stroke:#333,stroke-width:1px,color:#333,font-size:12px;
+    classDef source fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#01579b,font-weight:bold;
+    classDef component fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#e65100;
+
+    file_0["context-engine-vscode/src/commands/generateContext.ts"]:::source
+    file_1["context-engine-vscode/src/commands/indexProject.ts"]:::source
+    file_2["context-engine-vscode/src/commands/queryContext.ts"]:::source
+    file_3["context-engine-vscode/src/engine/installer.ts"]:::source
+    file_4["context-engine-vscode/src/engine/runner.ts"]:::source
+    file_5["context-engine-vscode/src/extension.ts"]:::source
+    file_6["context-engine-vscode/src/providers/contextPanel.ts"]:::source
+    file_7["context-engine-vscode/src/providers/statusBar.ts"]:::source
+    file_8["scratch/listModels.ts"]:::source
+    file_9["scratch/testChunker.ts"]:::source
+    file_10["scratch/testClass.ts"]:::source
+    file_11["scratch/testGrammars.ts"]:::source
+    file_12["scratch/testHNSW.ts"]:::source
+    file_13["scratch/testProject.ts"]:::source
+    file_14["scratch/testWalker.ts"]:::source
+    file_15["scripts/eval.ts"]:::source
+    file_16["src/cli/commands/generate.ts"]:::source
+    file_17["src/cli/commands/index.ts"]:::source
+    file_18["src/cli/commands/query.ts"]:::source
+    file_19["src/cli/commands/viz.ts"]:::source
+    file_20["src/cli/commands/watch.ts"]:::source
+    file_21["src/cli/index.ts"]:::source
+    file_22["src/embeddings/geminiClient.ts"]:::source
+    file_23["src/embeddings/hnswIndex.ts"]:::source
+    file_24["src/generator/fileGenerator.ts"]:::source
+    file_25["src/git/gitContext.ts"]:::source
+    file_26["src/graph/edgeResolver.ts"]:::source
+    file_27["src/graph/graphStore.ts"]:::source
+    file_28["src/graph/symbolTable.ts"]:::source
+    file_29["src/graph/traversal.ts"]:::source
+    file_30["src/parser/chunker.ts"]:::source
+    file_31["src/parser/languages/python.ts"]:::source
+    file_32["src/parser/languages/typescript.ts"]:::source
+    file_33["src/parser/symbolExtractor.ts"]:::source
+    file_34["src/retrieval/assembler.ts"]:::source
+    file_35["src/retrieval/queryEngine.ts"]:::source
+    file_36["src/retrieval/scorer.ts"]:::source
+    file_37["src/types.ts"]:::source
+    file_38["src/utils/configLoader.ts"]:::source
+    file_39["src/utils/hasher.ts"]:::source
+    file_40["src/utils/tokenCounter.ts"]:::source
+    file_41["src/walker/fileWalker.ts"]:::source
+    file_42["src/walker/languageDetector.ts"]:::source
+    file_9 --> file_30
+    file_13 --> file_41
+    file_13 --> file_28
+    file_13 --> file_27
+    file_13 --> file_30
+    file_13 --> file_26
+    file_14 --> file_41
+    file_15 --> file_38
+    file_15 --> file_27
+    file_15 --> file_35
+    file_5 --> file_7
+    file_5 --> file_3
+    file_5 --> file_1
+    file_5 --> file_0
+    file_5 --> file_2
+    file_22 --> file_37
+    file_23 --> file_22
+    file_24 --> file_27
+    file_24 --> file_40
+    file_26 --> file_28
+    file_26 --> file_37
+    file_26 --> file_23
+    file_27 --> file_37
+    file_28 --> file_37
+    file_29 --> file_37
+    file_29 --> file_27
+    file_30 --> file_11
+    file_30 --> file_37
+    file_30 --> file_31
+    file_30 --> file_32
+    file_30 --> file_33
+    file_41 --> file_37
+    file_41 --> file_42
+    file_41 --> file_39
+    file_34 --> file_37
+    file_34 --> file_27
+    file_34 --> file_40
+    file_34 --> file_29
+    file_35 --> file_37
+    file_35 --> file_27
+    file_35 --> file_22
+    file_35 --> file_23
+    file_35 --> file_34
+    file_35 --> file_25
+    file_35 --> file_36
+    file_36 --> file_37
+    file_0 --> file_5
+    file_0 --> file_4
+    file_1 --> file_5
+    file_1 --> file_4
+    file_2 --> file_5
+    file_2 --> file_4
+    file_2 --> file_6
+    file_3 --> file_4
+    file_16 --> file_21
+    file_16 --> file_38
+    file_16 --> file_24
+    file_16 --> file_27
+    file_16 --> file_40
+    file_17 --> file_21
+    file_17 --> file_38
+    file_17 --> file_41
+    file_17 --> file_28
+    file_17 --> file_27
+    file_17 --> file_30
+    file_17 --> file_26
+    file_17 --> file_22
+    file_17 --> file_23
+    file_18 --> file_21
+    file_18 --> file_38
+    file_18 --> file_27
+    file_18 --> file_35
+    file_18 --> file_40
+    file_19 --> file_21
+    file_19 --> file_27
+    file_20 --> file_21
+
+        </pre>
+    </div>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+    </script>
+</body>
+</html>
