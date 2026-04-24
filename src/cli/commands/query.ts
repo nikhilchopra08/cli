@@ -13,6 +13,7 @@ export function registerQueryCommand(program: Command) {
     .option("--budget <tokens>", "Token budget for assembled context", "16000")
     .option("--top-k <n>", "Number of vector search candidates", "20")
     .option("--format <fmt>", "Output format: text or json", "text")
+    .option("--output <path>", "Save context to a file")
     .action(async (query, options) => {
       const rootDir = process.cwd();
       const config = await loadConfig(rootDir);
@@ -40,8 +41,11 @@ export function registerQueryCommand(program: Command) {
       try {
         const context = await retrieveContext(query, queryOptions, db, rootDir);
         if (options.format === "json") {
-          console.log(JSON.stringify({ query, context }));
-        } else {
+          const output = JSON.stringify({ query, context });
+          if (options.output) {
+            await fs.writeFile(options.output, output, "utf-8");
+            process.stderr.write(`✓ Saved to ${options.output}\n`);
+          } else {
           console.log(context);
           
           // 9.5 Token Efficiency
@@ -57,6 +61,7 @@ export function registerQueryCommand(program: Command) {
             process.stderr.write(`- Retrieval Tokens: ${retrievalTokens}\n`);
           }
         }
+      }
       } catch (error) {
         process.stderr.write(`Query failed: ${error}\n`);
         process.exit(1);

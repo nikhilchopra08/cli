@@ -12,3 +12,6 @@ context-engine generate .
 
 4th step create a graph for understanding :
 context-engine viz . --html
+
+5th for specific query to be stored in file :
+context-engine query "how is auth handled" > auth-context.md
