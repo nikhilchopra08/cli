@@ -23,8 +23,8 @@ Ensure you have the following installed:
     npm install
     ```
     *Note: The project also supports `bun` (`bun install`) as mentioned in the README.*
-3.  **Configure Environment Variables**:
-    Create a `.env` file in the root directory and add your Google Gemini API key:
+3.  **Configure Environment Variables (Optional)**:
+    Previously, a Google Gemini API key was required. The project now uses **local embeddings** by default. If you still wish to use Gemini for other LLM-related tasks, create a `.env` file:
     ```bash
     GEMINI_API_KEY=your_api_key_here
     ```
