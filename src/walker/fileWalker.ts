@@ -20,6 +20,7 @@ const DEFAULT_IGNORE = [
   "yarn.lock",
   "pnpm-lock.yaml",
   "bun.lock",
+  "bun.lockb",
   "**/*.lock",
   "**/*.bin",
   "**/*.exe",

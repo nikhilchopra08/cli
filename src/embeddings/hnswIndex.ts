@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { EmbeddedChunk } from "./geminiClient.js";
 
-const DIMENSION = 3072;
+const DIMENSION = 384;
 
 export interface VectorMeta {
   labels: Record<number, string>; // label -> chunkId
@@ -61,13 +61,21 @@ export class VectorStore {
    */
   public async addChunks(embeddedChunks: EmbeddedChunk[]) {
     for (const ec of embeddedChunks) {
+      let label: number;
+      
       if (this.meta.chunkIdToLabel[ec.chunkId] !== undefined) {
-        const oldLabel = this.meta.chunkIdToLabel[ec.chunkId]!;
-        this.index.markDelete(oldLabel);
+        // Reuse the existing label to overwrite the vector and prevent label leakage
+        label = this.meta.chunkIdToLabel[ec.chunkId]!;
+      } else {
+        label = this.meta.nextLabel++;
       }
 
-      const label = this.meta.nextLabel++;
-      this.index.addPoint(ec.vector, label);
+      try {
+        this.index.addPoint(ec.vector, label);
+      } catch (error) {
+        console.error(`Failed to add point with label ${label}. Max elements might have been reached.`);
+        throw error;
+      }
       
       this.meta.labels[label] = ec.chunkId;
       this.meta.chunkIdToLabel[ec.chunkId] = label;

@@ -17,7 +17,7 @@ export function registerIndexCommand(program: Command) {
     .option("--with-embeddings", "Generate Gemini embeddings and build HNSW index")
     .option("--force", "Re-index all files regardless of hash manifest")
     .action(async (rootDirs, options) => {
-      const roots = rootDirs.length > 0 ? rootDirs.map(r => path.resolve(r)) : [process.cwd()];
+      const roots = rootDirs.length > 0 ? (rootDirs as string[]).map((r: string) => path.resolve(r)) : [process.cwd()];
       const start = Date.now();
       
       // Use the first root as the primary project root for storing metadata

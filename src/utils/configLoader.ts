@@ -28,7 +28,7 @@ const DEFAULT_CONFIG: AppConfig = {
   },
   adaptiveDepthThreshold: 0.5,
   outputFile: "CODEBASE.md",
-  embeddingModel: "models/gemini-embedding-001",
+  embeddingModel: "Xenova/all-MiniLM-L6-v2",
 };
 
 export async function loadConfig(rootDir: string): Promise<AppConfig> {

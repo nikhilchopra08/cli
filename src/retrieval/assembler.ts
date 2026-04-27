@@ -52,6 +52,7 @@ export function assembleContext(
 ): string {
   let currentTokens = 0;
   const included = new Map<string, Chunk>();
+  console.error(`- Assembling context from ${sortedChunks.length} chunks. Budget: ${budget}`);
 
   // 1. Always include parents/containers first
   for (const sc of sortedChunks) {
@@ -66,6 +67,7 @@ export function assembleContext(
 
   // 2. Include other chunks greedily
   for (const sc of sortedChunks) {
+    console.error(`- Processing chunk: ${sc.chunk.id} (Type: ${sc.chunk.chunkType})`);
     if (included.has(sc.chunk.id)) continue;
 
     if (sc.chunk.chunkType === "class_container") {
@@ -79,8 +81,11 @@ export function assembleContext(
     } else {
       const tokens = countTokens(sc.chunk.rawText);
       if (currentTokens + tokens <= budget) {
+        console.error(`- Chunk ${sc.chunk.id} included: ${tokens} tokens`);
         included.set(sc.chunk.id, sc.chunk);
         currentTokens += tokens;
+      } else {
+        console.error(`- Chunk ${sc.chunk.id} excluded: ${tokens} tokens (Total: ${currentTokens}, Budget: ${budget})`);
       }
     }
   }

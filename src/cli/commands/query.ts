@@ -46,22 +46,29 @@ export function registerQueryCommand(program: Command) {
             await fs.writeFile(options.output, output, "utf-8");
             process.stderr.write(`✓ Saved to ${options.output}\n`);
           } else {
-          console.log(context);
-          
-          // 9.5 Token Efficiency
-          const { countTokens } = await import("../../utils/tokenCounter.js");
-          const retrievalTokens = countTokens(context);
-          const outputPath = path.join(rootDir, config.outputFile || "CODEBASE.md");
-          try {
-            const staticContent = await fs.readFile(outputPath, "utf-8");
-            const staticTokens = countTokens(staticContent);
-            const efficiency = ((retrievalTokens / staticTokens) * 100).toFixed(1);
-            process.stderr.write(`- Retrieval Efficiency: ${efficiency}% of static context (${retrievalTokens} / ${staticTokens} tokens)\n`);
-          } catch {
-            process.stderr.write(`- Retrieval Tokens: ${retrievalTokens}\n`);
+            console.log(output);
+          }
+        } else {
+          if (options.output) {
+            await fs.writeFile(options.output, context, "utf-8");
+            process.stderr.write(`✓ Saved to ${options.output}\n`);
+          } else {
+            console.log(context);
           }
         }
-      }
+
+        // 9.5 Token Efficiency
+        const { countTokens } = await import("../../utils/tokenCounter.js");
+        const retrievalTokens = countTokens(context);
+        const outputPath = path.join(rootDir, config.outputFile || "CODEBASE.md");
+        try {
+          const staticContent = await fs.readFile(outputPath, "utf-8");
+          const staticTokens = countTokens(staticContent);
+          const efficiency = ((retrievalTokens / staticTokens) * 100).toFixed(1);
+          process.stderr.write(`- Retrieval Efficiency: ${efficiency}% of static context (${retrievalTokens} / ${staticTokens} tokens)\n`);
+        } catch {
+          process.stderr.write(`- Retrieval Tokens: ${retrievalTokens}\n`);
+        }
       } catch (error) {
         process.stderr.write(`Query failed: ${error}\n`);
         process.exit(1);

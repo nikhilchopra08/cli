@@ -17,9 +17,10 @@ export async function retrieveContext(
 ): Promise<string> {
   // 1. Vector Search
   const queryVector = await embedQuery(query);
-  const vectorStore = new VectorStore(10000, rootDir);
+  const vectorStore = new VectorStore(1000000, rootDir);
   await vectorStore.init();
   const searchResults = vectorStore.search(queryVector, options.topK);
+  console.error(`- Found ${searchResults.length} vector matches.`);
 
   const candidates = new Map<string, ScoredChunk>();
 
@@ -55,6 +56,7 @@ export async function retrieveContext(
       }
     }
   }
+  console.error(`- Retrieved ${candidates.size} chunks from database.`);
 
   // 7.4 Adaptive Graph Expansion
   expandGraph(candidates, options.tokenBudget, db);

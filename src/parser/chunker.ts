@@ -1,10 +1,12 @@
 import Parser from "tree-sitter";
 import TS from "tree-sitter-typescript";
 import Python from "tree-sitter-python";
+import Rust from "tree-sitter-rust";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { Chunk, ChunkType, ChunkLevel, SourceFile, UnresolvedRef } from "../types.js";
-import { TypeScriptDefinition } from "./languages/typescript.js";
+import { TypeScriptDefinition, LanguageDefinition } from "./languages/typescript.js";
 import { PythonDefinition } from "./languages/python.js";
 import { getFileFQNPrefix } from "./symbolExtractor.js";
 
@@ -25,6 +27,9 @@ function getParser(language: string): Parser | null {
       case "python":
         parser.setLanguage(Python as any);
         break;
+      case "rust":
+        parser.setLanguage(Rust as any);
+        break;
       default:
         return null;
     }
@@ -40,9 +45,43 @@ function generateId(filePath: string, fqn: string): string {
   return createHash("md5").update(`${filePath}:${fqn}`).digest("hex");
 }
 
+async function genericChunkFile(file: SourceFile): Promise<{ chunks: Chunk[]; refs: UnresolvedRef[] }> {
+  try {
+    const content = await readFile(file.absolutePath, "utf-8");
+    const fileFQNPrefix = getFileFQNPrefix(file.relativePath);
+    const id = generateId(file.relativePath, fileFQNPrefix);
+    const lines = content.split("\n");
+
+    const chunk: Chunk = {
+      id,
+      fqn: fileFQNPrefix,
+      shortName: path.basename(file.relativePath),
+      chunkType: "other",
+      chunkLevel: "top_level",
+      parentId: null,
+      filePath: file.relativePath,
+      startLine: 1,
+      endLine: lines.length,
+      rawText: content,
+      docstring: null,
+      exported: true,
+      language: file.language,
+    };
+
+    return { chunks: [chunk], refs: [] };
+  } catch (error) {
+    console.error(`Warning: Failed to read ${file.relativePath}. Skipping. Error: ${error}`);
+    return { chunks: [], refs: [] };
+  }
+}
+
 export async function chunkFile(file: SourceFile): Promise<{ chunks: Chunk[]; refs: UnresolvedRef[] }> {
   const parser = getParser(file.language);
-  if (!parser) return { chunks: [], refs: [] };
+  
+  // If no AST parser, use generic chunker
+  if (!parser) {
+    return genericChunkFile(file);
+  }
 
   const chunks: Chunk[] = [];
   const refs: UnresolvedRef[] = [];
@@ -52,7 +91,9 @@ export async function chunkFile(file: SourceFile): Promise<{ chunks: Chunk[]; re
     const tree = parser.parse(content);
     const root = tree.rootNode;
 
-    const langDef = file.language === "python" ? PythonDefinition : TypeScriptDefinition;
+    // Use Python definition for python, otherwise default to TypeScript-like behavior for now
+    // In a real system, we'd have definitions for all supported AST languages
+    const langDef: LanguageDefinition = file.language === "python" ? PythonDefinition : TypeScriptDefinition;
     const fileFQNPrefix = getFileFQNPrefix(file.relativePath);
 
     function processNode(node: Parser.SyntaxNode, parentId: string | null, parentFQN: string) {

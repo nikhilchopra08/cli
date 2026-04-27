@@ -4,7 +4,8 @@ export type ChunkType =
   | "method"
   | "interface"
   | "type_definition"
-  | "import_block";
+  | "import_block"
+  | "other";
 
 export type ChunkLevel = "top_level" | "container" | "member";
 
