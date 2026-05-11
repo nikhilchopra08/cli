@@ -67,8 +67,7 @@ function generateHtml(
   }
 
   const groupsJson = JSON.stringify(
-    Array.from(groupMap.entries()).map(([label, { def, files }]) => ({
-      label,
+    Array.from(groupMap.entries()).map(([_, { def, files }]) => ({
       ...def,
       files,
     }))

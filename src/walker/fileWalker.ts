@@ -38,6 +38,12 @@ const DEFAULT_IGNORE = [
   "**/*.woff2",
   "**/*.ttf",
   "**/*.eot",
+  "CODEBASE.md",
+  "CODEBASE_FULL.md",
+  "*-context.md",
+  "package.json",
+  ".env",
+  ".context-engine.json",
 ];
 
 const MANIFEST_PATH = ".context-engine/manifest.json";

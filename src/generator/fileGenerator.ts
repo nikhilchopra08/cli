@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import fs from "node:fs";
+import path from "node:path";
 import { countTokens } from "../utils/tokenCounter.js";
 
 /**
@@ -8,7 +9,20 @@ import { countTokens } from "../utils/tokenCounter.js";
  */
 export async function generateFullContext(dbPath: string, outputPath: string, budget: number, mode: "full" | "compact" | "auto") {
   const db = new Database(dbPath);
-  const chunks = db.prepare("SELECT * FROM chunks ORDER BY file_path, start_line").all() as any[];
+  const outputFileName = path.basename(outputPath);
+  
+  // Exclude the output file itself and other common context files
+  const allChunks = db.prepare("SELECT * FROM chunks ORDER BY file_path, start_line").all() as any[];
+  const chunks = allChunks.filter(c => {
+    const fileName = path.basename(c.file_path);
+    return fileName !== outputFileName && 
+           fileName !== "CODEBASE.md" && 
+           fileName !== "CODEBASE_FULL.md" &&
+           fileName !== "package.json" &&
+           fileName !== ".env" &&
+           fileName !== ".context-engine.json" &&
+           !fileName.endsWith("-context.md");
+  });
 
   // For token counting we still need the content in memory for now, 
   // but we write it out efficiently.
@@ -41,6 +55,7 @@ export async function generateFullContext(dbPath: string, outputPath: string, bu
   }
 
   stream.end();
+  await new Promise((resolve) => stream.on("finish", resolve));
 
   const tokens = countTokens(contentBuffer);
   if (mode === "auto" && tokens > budget) {
